@@ -75,6 +75,19 @@ class AuthService(
        harTilgangTilPerson(ident, tilgangsType).throwIfIkkeTilgang()
     }
 
+    override fun sjekkTilgangTilPersonKjerneregler(ident: EksternBrukerId, tilgangsType: TilgangsType) {
+        when (principal()) {
+            is EksternBrukerPrincipal,
+            is SystemPrincipal -> sjekkTilgangTilPerson(ident, tilgangsType)
+            is VeilederPrincipal -> internBrukerAuth.harNavAnsattTilgangKjerneregler(
+                requireInternbrukerOid(),
+                ident.toFnr(),
+                tilgangsType.toPoaoTilgangsType(),
+                authContextHolder.navIdent.get()
+            ).throwIfIkkeTilgang()
+        }
+    }
+
     fun harTilgangTilPerson(ident: EksternBrukerId, tilgangsType: TilgangsType): AuthResult {
         return when (val principal = principal()) {
             is EksternBrukerPrincipal -> harEksternBrukerHarTilgang(principal, ident.toFnr())
